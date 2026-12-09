@@ -1,0 +1,26 @@
+{
+  "name": "扫码签到 · 工作室",
+  "short_name": "扫码签到",
+  "description": "参会人员手机签到，现场大屏实时跳数，签到名单一键导出。政务活动、培训、会议报到的演示版。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#05070A",
+  "theme_color": "#05070A",
+  "icons": [
+    {
+      "src": "assets/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
