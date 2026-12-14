@@ -14,9 +14,9 @@
 <meta name="apple-mobile-web-app-title" content="扫码签到">
 <link rel="apple-touch-icon" href="assets/app-icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23CC785C'/%3E%3Crect x='8' y='8' width='6' height='6' fill='%23FAF9F5'/%3E%3Crect x='18' y='8' width='6' height='6' fill='%23FAF9F5'/%3E%3Crect x='8' y='18' width='6' height='6' fill='%23FAF9F5'/%3E%3Crect x='18' y='18' width='6' height='6' fill='none' stroke='%23FAF9F5' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/style.css?v=20261214c">
-<link rel="stylesheet" href="assets/tool.css?v=20261214c">
-<link rel="stylesheet" href="assets/tool-checkin.css?v=20261214c">
+<link rel="stylesheet" href="assets/style.css?v=20261214l">
+<link rel="stylesheet" href="assets/tool.css?v=20261214l">
+<link rel="stylesheet" href="assets/tool-checkin.css?v=20261214l">
 </head>
 <body>
 <div class="progress" id="progress"></div>
@@ -53,7 +53,7 @@
     <!-- ============ 大屏端 #screen ============ -->
     <section class="ck-view" id="viewScreen" hidden>
       <div class="app-head">
-        <p class="mono">TOOL / CHECKIN<span class="store-mode" id="storeMode" data-mode="local">本地模式</span></p>
+        <p class="mono">TOOL / CHECKIN<span class="store-mode" id="storeMode" data-mode="local">检查中</span></p>
         <h1>扫码签到 · 大屏</h1>
         <p class="lede">参会人用手机打开同一个地址（<span class="mono">#sign</span>）填姓名签到，这块屏实时跳数、滚动显示最新签到人。签到名单可随时导出。</p>
         <details class="howto">
@@ -62,9 +62,9 @@
             <li><b>场景</b>：会议报到、培训开班、活动入场，门口一块屏做签到看板，参会人手机扫码签到。</li>
             <li><b>准备</b>：先把应到名单贴进左边「应到名单」（一行一个，可带单位），大屏就会显示应到人数和未签到名单。</li>
             <li><b>发链接</b>：点「生成签到链接」，把下面的大字链接投到屏幕上，或印成二维码放在签到台；手机上打开就是签到表单。</li>
-            <li><b>同一台电脑多标签</b>：本地模式下用 BroadcastChannel 即时同步；接上服务端后（remote 模式）手机与大屏可跨设备，1.5 秒刷新一次。</li>
+            <li><b>实时汇总</b>：手机扫码签到后名单汇到服务器，大屏每 1.5 秒拉一次；同一台电脑多标签还会用 BroadcastChannel 即时同步。</li>
             <li><b>去重</b>：同名或同手机号重复签到会提示「已签到」，不会重复计数。</li>
-            <li><b>注意</b>：本地模式数据只在这台浏览器里，换设备看不到；正式活动请让技术同事把 <span class="mono">STUDIO_STORE_MODE</span> 配成 remote。</li>
+            <li><b>注意</b>：只有在完全没有网络时，数据才会各自存在本机（此时手机与大屏不通）；恢复网络后刷新即继续共享。</li>
           </ol>
         </details>
       </div>
@@ -143,7 +143,7 @@
             </div>
 
             <div class="ck-foot">
-              <span id="ckFootMode">本地模式 · 同浏览器多标签同步</span>
+              <span id="ckFootMode">正在连接…</span>
               <span>编号按签到顺序自动生成</span>
             </div>
           </div>
@@ -229,9 +229,10 @@
   </div>
 </main>
 
-<script src="assets/main.js?v=20261214c"></script>
-<script src="assets/store-checkin.js?v=20261214c"></script>
-<script src="assets/tool-checkin.js?v=20261214c"></script>
+<script src="assets/main.js?v=20261214l"></script>
+<script src="assets/studio-store.js?v=20261214l"></script>
+<script src="assets/store-checkin.js?v=20261214l"></script>
+<script src="assets/tool-checkin.js?v=20261214l"></script>
 <script>
 /* 离线缓存：首次访问后断网也能打开（签到页离线时本地仍可用） */
 if ('serviceWorker' in navigator) {

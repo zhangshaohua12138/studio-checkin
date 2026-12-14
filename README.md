@@ -22,7 +22,7 @@
 
 签到数据统一走 `assets/store-checkin.js`（`window.CheckinStore`），两套实现：
 
-- **local（默认）**：`localStorage`，多标签/多窗口用 `BroadcastChannel` 即时同步。**只能同一浏览器**，手机和投屏电脑之间不通。
+- **local（离线兜底）**：`localStorage`，多标签/多窗口用 `BroadcastChannel` 即时同步。**只能同一浏览器**，手机和投屏电脑之间不通。
 - **remote**：走后端 REST，大屏每 1.5 秒 `list('signins')` 轮询，手机与大屏跨设备真正联动；接口不通自动退回 local，并把数据留在本地不丢。
 
 现场要「手机扫码 + 投屏电脑」真联动，必须用 remote 模式（自己起一个满足下面契约的小服务即可）：

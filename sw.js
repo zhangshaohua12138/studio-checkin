@@ -1,10 +1,11 @@
 /* 扫码签到 · 离线缓存
    策略：导航请求网络优先（拿最新页面），静态资源缓存优先（快且离线可用）。
    改了文件把 VER 一起改掉，旧缓存会在 activate 时清理。 */
-var VER = '20261214c';
+var VER = '20261214l';
 var CACHE = 'studio-checkin-' + VER;
 var CORE = [
   './',
+  './assets/studio-store.js?v=' + VER,
   './index.html',
   './manifest.json',
   './assets/style.css?v=' + VER,
