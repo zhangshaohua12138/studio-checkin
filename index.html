@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#FAF9F5">
 <title>扫码签到 · 工作室</title>
-<meta name="description" content="参会人员手机签到，现场大屏实时跳数，签到名单一键导出。政务活动、培训、会议报到的演示版。">
+<meta name="description" content="双端同页的现场签到：参会人手机打开链接填姓名，投屏大屏实时跳数、滚动显示最新签到人、按单位统计，签到名单可导出 CSV。">
 <meta name="application-name" content="扫码签到">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,8 +14,9 @@
 <meta name="apple-mobile-web-app-title" content="扫码签到">
 <link rel="apple-touch-icon" href="assets/app-icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23CC785C'/%3E%3Crect x='8' y='8' width='6' height='6' fill='%23FAF9F5'/%3E%3Crect x='18' y='8' width='6' height='6' fill='%23FAF9F5'/%3E%3Crect x='8' y='18' width='6' height='6' fill='%23FAF9F5'/%3E%3Crect x='18' y='18' width='6' height='6' fill='none' stroke='%23FAF9F5' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/style.css?v=20261209c">
-<link rel="stylesheet" href="assets/tool.css?v=20261209c">
+<link rel="stylesheet" href="assets/style.css?v=20261214c">
+<link rel="stylesheet" href="assets/tool.css?v=20261214c">
+<link rel="stylesheet" href="assets/tool-checkin.css?v=20261214c">
 </head>
 <body>
 <div class="progress" id="progress"></div>
@@ -48,103 +49,168 @@
 
 <main id="main" class="app-main">
   <div class="wrap">
-    
 
-    <div class="tl-stage">
-      <aside class="tl-panel" aria-label="参会人手机">
-        <div class="tl-panel-h"><b>参会人手机</b><span>扫码后打开</span></div>
-        <div class="ph">
-          <div class="ph-screen">
-            <div class="ph-brand"><span><i></i>会议签到</span><span class="ph-badge">演示</span></div>
-            <div id="ckForm">
-              <h3>全区安全生产工作会议</h3>
-              <p class="ph-sub">12 月 18 日 09:00 · 区政务中心 3 号楼报告厅<br>签到后凭编号领取会议材料</p>
-              <div class="ph-field">
-                <span>所在单位</span>
-                <select id="ckOrg" name="org" aria-label="所在单位"></select>
-              </div>
-              <div class="ph-field">
-                <span>姓名</span>
-                <input id="ckName" name="name" type="text" placeholder="请输入真实姓名…" autocomplete="name" maxlength="20" aria-label="姓名">
-              </div>
-              <div class="ph-field">
-                <span>手机号后四位（选填）</span>
-                <input id="ckPhone" name="phone4" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="手机号后四位…" autocomplete="off" maxlength="4" aria-label="手机号后四位，选填">
-              </div>
-              <p class="ph-err" id="ckErr" role="alert"></p>
-              <button class="ph-btn" type="button" id="ckSubmit">确认签到</button>
-              <p class="ph-foot">签到信息仅用于本次会议统计</p>
+    <!-- ============ 大屏端 #screen ============ -->
+    <section class="ck-view" id="viewScreen" hidden>
+      <div class="app-head">
+        <p class="mono">TOOL / CHECKIN<span class="store-mode" id="storeMode" data-mode="local">本地模式</span></p>
+        <h1>扫码签到 · 大屏</h1>
+        <p class="lede">参会人用手机打开同一个地址（<span class="mono">#sign</span>）填姓名签到，这块屏实时跳数、滚动显示最新签到人。签到名单可随时导出。</p>
+        <details class="howto">
+          <summary>使用说明</summary>
+          <ol>
+            <li><b>场景</b>：会议报到、培训开班、活动入场，门口一块屏做签到看板，参会人手机扫码签到。</li>
+            <li><b>准备</b>：先把应到名单贴进左边「应到名单」（一行一个，可带单位），大屏就会显示应到人数和未签到名单。</li>
+            <li><b>发链接</b>：点「生成签到链接」，把下面的大字链接投到屏幕上，或印成二维码放在签到台；手机上打开就是签到表单。</li>
+            <li><b>同一台电脑多标签</b>：本地模式下用 BroadcastChannel 即时同步；接上服务端后（remote 模式）手机与大屏可跨设备，1.5 秒刷新一次。</li>
+            <li><b>去重</b>：同名或同手机号重复签到会提示「已签到」，不会重复计数。</li>
+            <li><b>注意</b>：本地模式数据只在这台浏览器里，换设备看不到；正式活动请让技术同事把 <span class="mono">STUDIO_STORE_MODE</span> 配成 remote。</li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="tl-stage">
+        <aside class="tl-panel" aria-label="会务台">
+          <div class="tl-panel-h"><b>会务台</b><span>Step 01</span></div>
+
+          <div class="field">
+            <label for="ckTitle">会议名称</label>
+            <input id="ckTitle" type="text" autocomplete="off" placeholder="全区安全生产工作会议">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="ckDate">时间</label>
+              <input id="ckDate" type="text" autocomplete="off" placeholder="12 月 18 日 09:00">
             </div>
-            <div id="ckOk" hidden>
-              <h3>签到成功</h3>
-              <div class="ph-ok">
-                <div class="tick">✓</div>
-                <b id="ckOkName">—</b>
-                <span id="ckOkOrg">—</span>
-                <span id="ckOkCode">编号 —</span>
-                <span id="ckOkTime">—</span>
-              </div>
-              <p class="ph-sub" style="margin-top:14px">请按编号到 <b id="ckOkZone" style="color:#48C7FF">A 区</b> 领取材料，会议结束后凭编号领取培训证明。</p>
-              <button class="ph-btn ghost" type="button" id="ckAgain">换个人再签</button>
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      <section class="tl-output" aria-live="polite">
-        <div class="tl-bar">
-          <div class="tl-tabs" role="group" aria-label="演示操作">
-            <span class="tl-hint">现场大屏 · <b id="ckClock">--:--</b></span>
-          </div>
-          <span class="tl-hint">演示数据不联网</span>
-        </div>
-
-        <div class="ck-screen">
-          <div class="ck-head">
-            <div class="ck-title"><i></i>全区安全生产工作会议 · 签到看板</div>
-            <div class="ck-meta">2026-12-18 · 报告厅 · 模拟数据</div>
-          </div>
-
-          <div class="ck-kpis">
-            <div class="ck-kpi"><div class="lb">已签到</div><div class="v" id="ckIn">0<small>人</small></div></div>
-            <div class="ck-kpi"><div class="lb">应到</div><div class="v" id="ckTotal">0<small>人</small></div></div>
-            <div class="ck-kpi"><div class="lb">签到率</div><div class="v" id="ckRate">0<small>%</small></div></div>
-          </div>
-          <div class="ck-progress" aria-hidden="true"><i id="ckBar"></i></div>
-
-          <div class="ck-body">
-            <div class="ck-panel">
-              <div class="ck-panel-h"><span>最近签到</span><span><b>LIVE</b></span></div>
-              <div class="ck-feed" id="ckFeed"></div>
-            </div>
-            <div class="ck-panel">
-              <div class="ck-panel-h"><span>未签到</span><span><b id="ckWaitN">0</b> 人</span></div>
-              <div class="ck-wait" id="ckWait"></div>
+            <div class="field">
+              <label for="ckPlace">地点</label>
+              <input id="ckPlace" type="text" autocomplete="off" placeholder="区政务中心 3 号楼报告厅">
             </div>
           </div>
 
-          <div class="ck-qr">
-            <svg id="ckQr" viewBox="0 0 100 100" aria-hidden="true"></svg>
-            <p><b>扫码签到 · 演示二维码</b>真实场景里这个码印在桌卡、会场门口和会议通知里，扫开就是左边那个页面，不用装 App、不用注册。</p>
+          <p class="field-sec">应到名单</p>
+          <div class="field">
+            <label for="ckRoster">一行一人：姓名,单位</label>
+            <textarea id="ckRoster" spellcheck="false" placeholder="张建国,区委办公室&#10;李海涛,区政府办公室"></textarea>
+            <span class="hint">单位可省略；带单位时签到页的单位下拉、按单位统计都会用上。</span>
+          </div>
+          <div class="btn-row col">
+            <label class="btn ghost sm" for="ckFile">导入名单 CSV<input id="ckFile" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden></label>
+            <button class="btn ghost sm" type="button" id="ckExportRoster">导出应到名单 CSV</button>
           </div>
 
-          <div class="ck-foot">
-            <span>演示数据不联网 · 非真实数据</span>
-            <span>编号按签到顺序自动生成</span>
+          <p class="field-sec">签到数据</p>
+          <div class="btn-row col">
+            <button class="btn" type="button" id="ckCsv">导出签到名单 CSV</button>
+            <button class="btn ghost sm" type="button" id="ckClearIn">清空签到记录</button>
+            <button class="btn ghost sm" type="button" id="ckReset">恢复默认</button>
           </div>
+          <p class="hint" id="ckStat">已签到 0 人 · 应到 0 人</p>
+        </aside>
+
+        <section class="tl-output" aria-live="polite">
+          <div class="tl-bar">
+            <span class="tl-hint">投屏区 · 全屏更清楚（F11）</span>
+            <span class="tl-hint" id="ckSync">同步中…</span>
+          </div>
+
+          <div class="ck-screen" id="ckScreen">
+            <div class="ck-head">
+              <div class="ck-title"><i></i><span id="ckBoardTitle">全区安全生产工作会议</span> · 签到看板</div>
+              <div class="ck-meta"><span id="ckBoardMeta">—</span></div>
+            </div>
+
+            <div class="ck-kpis">
+              <div class="ck-kpi"><div class="lb">已签到</div><div class="v" id="ckIn">0<small>人</small></div></div>
+              <div class="ck-kpi"><div class="lb">应到</div><div class="v" id="ckTotal">0<small>人</small></div></div>
+              <div class="ck-kpi"><div class="lb">签到率</div><div class="v" id="ckRate">0<small>%</small></div></div>
+            </div>
+            <div class="ck-progress" aria-hidden="true"><i id="ckBar"></i></div>
+
+            <div class="ck-body">
+              <div class="ck-panel">
+                <div class="ck-panel-h"><span>最新签到</span><span><b>LIVE</b></span></div>
+                <div class="ck-feed" id="ckFeed"></div>
+              </div>
+              <div class="ck-panel">
+                <div class="ck-panel-h"><span>按单位</span><span><b id="ckOrgCount">0</b> 个单位</span></div>
+                <div class="ck-orgs" id="ckOrgs"></div>
+              </div>
+              <div class="ck-panel">
+                <div class="ck-panel-h"><span>未签到</span><span><b id="ckWaitN">0</b> 人</span></div>
+                <div class="ck-wait" id="ckWait"></div>
+              </div>
+            </div>
+
+            <div class="ck-foot">
+              <span id="ckFootMode">本地模式 · 同浏览器多标签同步</span>
+              <span>编号按签到顺序自动生成</span>
+            </div>
+          </div>
+
+          <div class="ck-link">
+            <div class="ck-link-h"><b>签到链接</b><span>手机打开这个地址即可签到</span></div>
+            <p class="ck-url mono" id="ckUrl">—</p>
+            <p class="ck-url-warn" id="ckUrlWarn" hidden></p>
+            <div class="btn-row">
+              <button class="btn sm" type="button" id="ckCopy">复制链接</button>
+              <a class="btn ghost sm" id="ckOpenSign" href="#sign" target="_blank" rel="noopener">打开签到页</a>
+              <button class="btn ghost sm" type="button" id="ckFull">全屏投屏</button>
+            </div>
+            <p class="hint">把这段地址做成二维码贴在签到台，或直接投在屏幕上让大家扫。二维码图形本工具不生成，用微信「扫一扫」对准屏幕上的文字链接也能识别。</p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ============ 签到端 #sign ============ -->
+    <section class="ck-view ck-signview" id="viewSign" hidden>
+      <div class="ck-signcard">
+        <div class="ck-signbrand"><span><i></i>会议签到</span><a class="mono" href="#screen">看板</a></div>
+        <h1 id="sTitle">全区安全生产工作会议</h1>
+        <p class="ck-signmeta" id="sMeta">12 月 18 日 09:00 · 区政务中心 3 号楼报告厅</p>
+
+        <form id="sForm" novalidate>
+          <div class="field">
+            <label for="sOrg">所在单位</label>
+            <select id="sOrg"></select>
+          </div>
+          <div class="field" id="sOrgOtherWrap" hidden>
+            <label for="sOrgOther">单位名称</label>
+            <input id="sOrgOther" type="text" autocomplete="organization" maxlength="30" placeholder="请填写单位全称">
+          </div>
+          <div class="field">
+            <label for="sName">姓名</label>
+            <input id="sName" type="text" autocomplete="name" maxlength="20" placeholder="请输入真实姓名">
+          </div>
+          <div class="field">
+            <label for="sPhone">手机号后四位（选填）</label>
+            <input id="sPhone" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="用于避免重名混淆">
+          </div>
+          <p class="ck-err" id="sErr" role="alert"></p>
+          <button class="btn ck-submit" type="submit" id="sSubmit">确认签到</button>
+          <p class="hint ck-signfoot">签到信息仅用于本次会议统计，不做他用。</p>
+        </form>
+
+        <div class="ck-signok" id="sOk" hidden>
+          <div class="ck-tick">✓</div>
+          <h2>签到成功</h2>
+          <p class="ck-okname" id="sOkName">—</p>
+          <p class="ck-okorg" id="sOkOrg">—</p>
+          <dl class="ck-oklist">
+            <div><dt>编号</dt><dd id="sOkCode">—</dd></div>
+            <div><dt>时间</dt><dd id="sOkTime">—</dd></div>
+          </dl>
+          <button class="btn ghost" type="button" id="sAgain">换个人再签</button>
         </div>
 
-        <div class="btn-row">
-          <button class="btn ghost sm" type="button" id="ckSim">模拟 5 人到场</button>
-          <button class="btn ghost sm" type="button" id="ckCsv">导出签到名单</button>
-          <button class="btn ghost sm" type="button" id="ckReset">重置演示</button>
-        </div>
-      </section>
-    </div>
+        <p class="ck-signcount">本场已签到 <b id="sCount">0</b> 人</p>
+      </div>
+    </section>
 
     <div class="app-foot">
-<nav class="tool-switch" aria-label="小工具切换">
-      <span class="lb">更多小工具</span>
+      <nav class="tool-switch" aria-label="小工具切换">
+        <span class="lb">更多小工具</span>
         <a href="https://zhangshaohua12138.github.io/studio-material/">会议物料</a>
         <a href="./" aria-current="page">扫码签到</a>
         <a href="https://zhangshaohua12138.github.io/studio-roster/">值班排班</a>
@@ -156,13 +222,23 @@
         <a href="https://zhangshaohua12138.github.io/studio-merge/">名单合并</a>
         <a href="https://zhangshaohua12138.github.io/studio-wheel/">幸运大转盘</a>
         <a href="https://zhangshaohua12138.github.io/studio-scratch/">刮刮卡</a>
-      <button class="btn ghost sm tool-print" type="button" data-print>打印当前结果</button>
-    </nav>
+        <button class="btn ghost sm tool-print" type="button" data-print>打印当前结果</button>
+      </nav>
+      <p class="app-copy">扫码签到 · 纯前端离线可用 · <a href="README.md">README</a></p>
     </div>
   </div>
 </main>
 
-<script src="assets/main.js?v=20261209d"></script>
-<script src="assets/tool-checkin.js?v=20261204a"></script>
+<script src="assets/main.js?v=20261214c"></script>
+<script src="assets/store-checkin.js?v=20261214c"></script>
+<script src="assets/tool-checkin.js?v=20261214c"></script>
+<script>
+/* 离线缓存：首次访问后断网也能打开（签到页离线时本地仍可用） */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
