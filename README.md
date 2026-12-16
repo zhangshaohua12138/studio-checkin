@@ -1,84 +1,163 @@
-# 扫码签到
+# 扫码签到（studio-checkin-vue）
 
-会议报到用的双端签到：参会人手机打开链接填姓名，投屏大屏实时跳数。纯前端、零依赖，可离线。
-
-- 官网入口：<https://studio.jevious.top/>
-- 在线使用：<https://zhangshaohua12138.github.io/studio-checkin/>
-- 大屏：`/index.html#screen`　签到：`/index.html#sign`
+独立扫码签到项目：Vue 3 + Element Plus 管理端 + 手机签到页 + Node 原生 http 零依赖后端。
+视觉与「会议物料」管理端一致（网关控制台风登录页只输密钥、亮蓝顶栏 + 白色左菜单选中蓝药丸 + 浅蓝渐变粉彩卡片），
+但**密钥由服务端校验**，前端包里不含密钥。
 
 ## 功能
 
-- **双端同页**：同一个 `index.html`，`#screen` 是大屏看板，`#sign` 是手机签到表单；不带 hash 打开时，窄屏自动进签到、宽屏进大屏。
-- **实时看板**：已签到 / 应到 / 签到率三个数加进度条，最新签到滚动显示，按单位统计条，未签到名单实时减少。
-- **签到去重**：同名或同手机号后四位重复提交，提示「你已经签到过了」，不重复计数，并显示原签到编号与时间。
-- **签到链接**：自动生成 `当前地址 + #sign` 的大字号可复制文本，直接投屏让大家扫；本机地址会额外提示换成局域网 IP。
-- **应到名单**：预置名单（姓名,单位）+ CSV 导入（逗号/制表符/分号、表头识别、GBK 转码）；单位下拉与按单位统计都由它生成。
-- **现场新增**：签到页单位可选「其他单位（现场填写）」，名单外的人也能签。
-- **导出**：签到名单 CSV（时间、姓名、单位、手机号后四位、编号），应到名单 CSV（含是否签到）。
-- **本地持久化**：会议信息、应到名单、签到记录都存下来，刷新不丢，可清空签到或恢复默认。
-- **离线可用**：`manifest.json` + `sw.js`。
-
-## 同步机制（重要）
-
-签到数据统一走 `assets/store-checkin.js`（`window.CheckinStore`），两套实现：
-
-- **local（离线兜底）**：`localStorage`，多标签/多窗口用 `BroadcastChannel` 即时同步。**只能同一浏览器**，手机和投屏电脑之间不通。
-- **remote**：走后端 REST，大屏每 1.5 秒 `list('signins')` 轮询，手机与大屏跨设备真正联动；接口不通自动退回 local，并把数据留在本地不丢。
-
-现场要「手机扫码 + 投屏电脑」真联动，必须用 remote 模式（自己起一个满足下面契约的小服务即可）：
-
-```
-GET    /api/checkin/items?collection=signins   -> { "items": [ ... ] }
-POST   /api/checkin/items                       { "collection":"signins", "item": {...} } -> { "item": {...} }
-DELETE /api/checkin/items/<id>?collection=signins
-GET    /api/checkin/state?key=config            -> { "value": {...} }
-PUT    /api/checkin/state                       { "key":"config", "value": {...} }
-```
-
-开启方式（在 `index.html` 里、`store-checkin.js` 之前插入）：
-
-```html
-<script>window.STUDIO_STORE_MODE = 'remote'; window.STUDIO_API = 'https://your-api.example.com/api';</script>
-```
-
-页面顶部小字会显示「本地模式」或「已连接」。
-
-## 场景
-
-会议报到、培训开班、活动入场。门口一块屏做看板，参会人扫屏幕上的地址签到，工作人员随时导出名单。
-
-## 技术
-
-- 原生 HTML / CSS / JavaScript，无构建、无框架、无 CDN、无外部字体。
-- hash 路由切换两端；`data-view` 挂在 `<html>` 上供样式使用。
-- 共享样式 `assets/style.css`、`assets/tool.css`，共享脚本 `assets/main.js`；本工具样式 `assets/tool-checkin.css`，逻辑 `assets/tool-checkin.js`，数据层 `assets/store-checkin.js`。
+- **管理端**：密钥登录（服务端签发会话令牌，默认保留 7 天）；活动列表 / 新建 / 编辑 / 开启关闭 / 删除；
+  每场活动一个不可猜 token 的签到链接 + 二维码（前端 qrcode 库生成，可下载 PNG、可打印大屏版）；
+  签到记录实时列表（3 秒自动刷新、新记录高亮）/ 搜索 / 导出 CSV / 删除记录；
+  统计（已签到、名单人数、签到率）；预导入名单（姓名/单位/手机号粘贴导入，支持 Excel 三列粘贴、重复跳过、错误行报告）；
+  名单内签到与自由签到两种模式；防重复（同手机号 / 同名单人）；更换签到链接使旧二维码失效。
+- **手机签到页**：`#/s/:token`（也支持 `/s/:token` 短链自动跳转），填姓名 / 单位 / 手机号签到，
+  成功页、重复签到友好提示、未开启 / 链接失效提示；记住上次填写信息方便下次。
+- **后端**：Node 原生 http，零第三方依赖；JSON 文件持久化（原子写 + 备份轮转）；
+  管理 API 鉴权、输入校验、简单限流（登录 10 次/5 分钟/IP、签到 30 次/分钟/IP）；
+  同时托管前端 `dist/` 静态文件。
 
 ## 本地运行
 
 ```bash
-cd studio-checkin
-python -m http.server 8000
-# 大屏：http://localhost:8000/#screen
-# 签到：http://localhost:8000/#sign
+npm install
+npm run build
+ACCESS_KEY=<管理员密钥> npm start          # 默认 http://127.0.0.1:8102/
+# 直连测试（非反代）可加 HOST=0.0.0.0
 ```
 
-手机上测试要把 `localhost` 换成电脑的局域网 IP（如 `http://192.168.1.8:8000/#sign`），并保证同一 Wi-Fi。local 模式下手机和电脑依旧不共享数据（各自浏览器独立），这是浏览器限制，不是 bug。
+开发模式（前端热更新，接口自动代理到 8102）：
 
-## 部署
+```bash
+ACCESS_KEY=<管理员密钥> npm run dev:server   # 终端 1：后端
+npm run dev                                  # 终端 2：前端 http://127.0.0.1:5174/
+```
 
-- GitHub Pages：`main` 分支根目录。
-- 任何静态托管（Cloudflare Pages / Netlify / 内网 nginx）都行，改 `assets/` 后记得同步 bump `?v=` 与 `sw.js` 里的 `VER`。
+> 未设置 `ACCESS_KEY` 时服务端会随机生成密钥并打印到日志（重启即变），仅适合临时试用；
+> 正式部署必须注入固定密钥。密钥不要写进代码、不要提交到仓库。
 
-## 更新日志
+## 环境变量
 
-### 2026-12-14 · v20261214b
-- 重做为双端同页：`#screen` 大屏 / `#sign` 签到，按屏宽自动选择入口。
-- 新增数据层适配器 `assets/store-checkin.js`（`window.CheckinStore`），local（BroadcastChannel）与 remote（REST 轮询 1.5s）双实现，失败自动回退。
-- 签到去重（同名 / 同手机号后四位），重复提交显示原编号与时间。
-- 大屏新增签到率进度条、按单位统计、未签到名单。
-- 新增签到链接大字号展示、一键复制、全屏投屏；本机地址给出局域网提示。
-- 应到名单支持 CSV 导入导出；签到页支持现场填写单位。
-- 新增使用说明、localStorage 持久化、manifest 与 Service Worker。
+| 变量 | 默认 | 说明 |
+|---|---|---|
+| `PORT` | `8102` | 监听端口 |
+| `HOST` | `127.0.0.1` | 监听地址；反代场景保持本机即可 |
+| `ACCESS_KEY` | 随机生成并打印 | 管理密钥（服务端校验） |
+| `DATA_FILE` | `<项目根>/data/db.json` | JSON 数据文件路径 |
+| `BASE_PATH` | 空 | 部署子路径，如 `/checkin`。反代已剥前缀时可不设；设了则带不带前缀都能访问 |
+| `SESSION_DAYS` | `7` | 登录会话有效天数 |
 
-### 2026-12-04 · v20261204a
-- 初始版本：手机签到表单 + 大屏看板 + 演示数据。
+## 部署（子路径反代示例）
+
+目标形态：`https://studio.jevious.top/checkin/` 反代到本机 8102。
+前端路由是 hash 模式、API 是相对路径、静态资源是相对 base，所以子路径部署不需要改构建配置。
+
+1. 服务器上放项目目录，构建并启动（systemd 示例）：
+
+```ini
+# /etc/systemd/system/studio-checkin.service
+[Unit]
+Description=Studio Checkin
+After=network.target
+
+[Service]
+WorkingDirectory=/var/www/studio-checkin-vue
+ExecStart=/usr/bin/node server/index.js
+Environment=PORT=8102
+Environment=HOST=127.0.0.1
+Environment=ACCESS_KEY=<部署时注入的密钥>
+Environment=DATA_FILE=/var/www/studio-checkin-vue/data/db.json
+Restart=on-failure
+User=www-data
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+cd /var/www/studio-checkin-vue && npm install && npm run build
+sudo systemctl daemon-reload && sudo systemctl enable --now studio-checkin
+curl http://127.0.0.1:8102/api/health
+```
+
+2. Nginx 反代（注意 `location /checkin/` 与 `proxy_pass` 结尾斜杠，剥掉前缀）：
+
+```nginx
+location /checkin/ {
+    proxy_pass http://127.0.0.1:8102/;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+3. 更新版本：拉新代码 → `npm install && npm run build` → `systemctl restart studio-checkin`。
+   数据在 `data/db.json`，更新代码不影响数据；更新前建议先备份数据文件（见下）。
+
+官网只需放一个入口链接指向 `https://studio.jevious.top/checkin/`。
+
+## 数据、备份与恢复
+
+- 数据文件：`DATA_FILE`（默认 `data/db.json`），包含全部活动、名单与签到记录。
+- 每次写入都是「写临时文件 + fsync + 原子 rename」，不会写出半截文件。
+- 备份轮转：写入时（最多每 10 秒一次）把旧文件轮转为 `db.json.bak.1` … `db.json.bak.5`。
+- 启动时若主文件损坏，会把损坏文件改名保留为 `db.json.corrupt-<时间>`，并自动从最新可用备份恢复。
+- **手动备份**：直接拷贝数据文件即可（服务运行中也可拷，原子写保证拷到的是完整文件）：
+
+```bash
+cp data/db.json /var/backups/checkin-db-$(date +%F-%H%M).json
+```
+
+- **恢复**：停服务 → 用备份覆盖数据文件 → 启服务：
+
+```bash
+sudo systemctl stop studio-checkin
+cp /var/backups/checkin-db-xxxx.json data/db.json
+sudo systemctl start studio-checkin
+```
+
+- 登录会话只存在内存里，重启服务后管理员需重新输入密钥（签到数据不受影响）。
+
+## API 一览
+
+公开（无需登录）：
+
+- `GET  /api/health`
+- `GET  /api/public/events/:token` —— 活动公开信息
+- `POST /api/public/events/:token/checkin` —— `{name, org, phone}` 签到；重复返回 409 `ALREADY_CHECKED_IN`
+
+管理（`Authorization: Bearer <会话令牌>`）：
+
+- `POST /api/admin/login` `{key}` / `POST /api/admin/logout` / `GET /api/admin/me`
+- `GET|POST /api/admin/events`
+- `GET|PUT|DELETE /api/admin/events/:id`
+- `POST /api/admin/events/:id/regenerate-token`
+- `GET  /api/admin/events/:id/checkins?q=` / `DELETE /api/admin/events/:id/checkins/:cid`
+- `GET  /api/admin/events/:id/export.csv?q=`
+- `GET|DELETE /api/admin/events/:id/roster` / `POST /api/admin/events/:id/roster/import` `{text}` / `DELETE /api/admin/events/:id/roster/:rid`
+
+## 目录结构
+
+```
+studio-checkin-vue/
+├── index.html
+├── package.json
+├── vite.config.js          # base './'，开发代理 /api → 8102
+├── server/index.js         # Node 零依赖后端（API + 静态托管）
+├── data/db.json            # 运行时数据（不进 git）
+└── src/
+    ├── main.js / App.vue   # hash 路由
+    ├── api.js              # 相对路径接口封装、会话令牌
+    ├── layout/             # 亮蓝顶栏 + 白色左菜单
+    ├── components/         # QrCard（二维码/下载/大屏打印）、EventFormDialog
+    ├── styles/             # admin-theme.css（与会议物料同款）、app.css
+    └── views/              # Login / Events / Overview / Records / Roster / Sign（手机页）
+```
+
+## 安全说明
+
+- 密钥只在服务端环境变量里，前端包不含密钥；登录接口限流 + 常量时间比较。
+- 签到 token 为 144 bit 随机串，不可猜；泄露时在活动概览里「更换链接」即可失效旧码。
+- 后端默认只监听 `127.0.0.1`，对外只走 HTTPS 反代；不要把 8102 直接暴露公网。
+- 签到记录含姓名/单位/手机号，数据文件与导出 CSV 请按个人信息妥善保管，备份文件同理。
