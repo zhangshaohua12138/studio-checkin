@@ -1,8 +1,9 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { CircleCheck, Delete, Search, Upload, UserFilled } from '@element-plus/icons-vue'
+import { CircleCheck, Delete, Plus, Search, Upload, UserFilled } from '@element-plus/icons-vue'
 import { api } from '../api.js'
+import { mergeRosterPreview } from '../utils/rosterMerge.js'
 
 const props = defineProps({ eventId: { type: String, required: true } })
 const emit = defineEmits(['unauthorized'])
@@ -12,7 +13,7 @@ const stats = ref({ rosterCount: 0, checkinCount: 0, rosterChecked: 0, rate: nul
 const loading = ref(false)
 const importing = ref(false)
 const keyword = ref('')
-const importText = ref('')
+const importTexts = ref(['']) // 多份名单：一份一个框，合并去重后逐份导入
 const importResult = ref(null)
 const onlyUnchecked = ref(false)
 
@@ -30,6 +31,34 @@ const filtered = computed(() => {
 })
 const uncheckedCount = computed(() => roster.value.filter((r) => !r.checkedIn).length)
 
+/* 合并预览：对照现有名单与各份之间，按手机号去重（同姓名+单位不同号只提示疑似重复） */
+const mergePreview = computed(() =>
+  mergeRosterPreview(roster.value, importTexts.value.filter((t) => t.trim())),
+)
+const hasImportInput = computed(() => importTexts.value.some((t) => t.trim()))
+
+function addImportSource(text = '') {
+  importTexts.value.push(text)
+}
+function removeImportSource(i) {
+  importTexts.value.splice(i, 1)
+  if (!importTexts.value.length) importTexts.value.push('')
+}
+function onImportFiles(file) {
+  const raw = file?.raw
+  if (!raw) return
+  const reader = new FileReader()
+  reader.onload = () => {
+    const text = String(reader.result || '')
+    const emptyIdx = importTexts.value.findIndex((t) => !t.trim())
+    if (emptyIdx >= 0) importTexts.value[emptyIdx] = text
+    else importTexts.value.push(text)
+    ElMessage.success(`已加入「${raw.name}」，看下方预览确认导入`)
+  }
+  reader.onerror = () => ElMessage.error(`文件「${raw.name}」读取失败，请确认是 CSV / TXT 文本文件。`)
+  reader.readAsText(raw, 'utf-8')
+}
+
 async function load() {
   loading.value = true
   try {
@@ -46,19 +75,35 @@ async function load() {
 onMounted(load)
 
 async function doImport() {
-  if (!importText.value.trim()) {
+  const texts = importTexts.value.filter((t) => t.trim())
+  if (!texts.length) {
     ElMessage.warning('请先粘贴名单')
     return
   }
   importing.value = true
+  // 逐份导入：服务端按手机号去重（含与已导入各份之间），逐份回执汇总成总报告
+  const report = { added: 0, skipped: 0, errors: [], perSource: [] }
   try {
-    const data = await api.importRoster(props.eventId, importText.value)
-    importResult.value = data
-    ElMessage.success(`导入完成：新增 ${data.added} 人，跳过重复 ${data.skipped} 人`)
-    if (!data.errors?.length) importText.value = ''
+    for (let i = 0; i < texts.length; i++) {
+      const data = await api.importRoster(props.eventId, texts[i])
+      report.added += data.added || 0
+      report.skipped += data.skipped || 0
+      ;(data.errors || []).forEach((e) => report.errors.push({ ...e, source: i + 1 }))
+      report.perSource.push({ source: i + 1, added: data.added || 0, skipped: data.skipped || 0 })
+    }
+    importResult.value = report
+    ElMessage.success(
+      `合并导入完成：新增 ${report.added} 人，跳过重复 ${report.skipped} 人`,
+    )
+    if (!report.errors.length) importTexts.value = ['']
     await load()
   } catch (e) {
-    ElMessage.error(e.message)
+    if (e.status === 401) emit('unauthorized')
+    else if (report.perSource.length) {
+      importResult.value = report
+      ElMessage.error(`第 ${report.perSource.length + 1} 份导入失败：${e.message}（前面已导入的保留）`)
+      await load()
+    } else ElMessage.error(e.message)
   } finally {
     importing.value = false
   }
@@ -122,20 +167,75 @@ async function clearAll() {
 
     <div class="roster-grid">
       <el-card>
-        <template #header><span class="sec-title">粘贴导入名单</span></template>
+        <template #header><span class="sec-title">合并导入多份名单</span></template>
         <p class="muted small hint">
           一行一人，格式：<code>姓名,单位,手机号</code>。也可以直接从 Excel 复制三列粘贴（Tab 分隔）。
-          单位可空，手机号必填（名单内签到靠手机号匹配，须与报名一致）。重复（同手机号）会自动跳过。
+          单位可空，手机号必填（名单内签到靠手机号匹配，须与报名一致）。
+          多个单位的名单一份贴一个框（或一次导入多个文件），合并时按手机号自动去重，
+          与现有名单重复的也会跳过；导入前先看预览，导入后有新增 / 重复报告。
         </p>
-        <el-input
-          v-model="importText"
-          type="textarea"
-          :rows="10"
-          placeholder="张三,市教育局,13800138000&#10;李四,第一中学,13900139000"
-        />
+        <div v-for="(text, i) in importTexts" :key="i" class="import-source">
+          <div class="import-source-head">
+            <span>第 {{ i + 1 }} 份名单</span>
+            <el-button
+              v-if="importTexts.length > 1"
+              link
+              type="danger"
+              :icon="Delete"
+              @click="removeImportSource(i)"
+            >
+              移除
+            </el-button>
+          </div>
+          <el-input
+            v-model="importTexts[i]"
+            type="textarea"
+            :rows="6"
+            placeholder="张三,市教育局,13800138000&#10;李四,第一中学,13900139000"
+          />
+        </div>
         <div class="import-actions">
-          <el-button type="primary" :icon="Upload" :loading="importing" @click="doImport">导入名单</el-button>
+          <el-button :icon="Plus" @click="addImportSource()">再加一份</el-button>
+          <el-upload
+            :auto-upload="false"
+            :show-file-list="false"
+            multiple
+            accept=".csv,.txt,.tsv"
+            :on-change="onImportFiles"
+          >
+            <el-button :icon="Upload">导入多个名单文件</el-button>
+          </el-upload>
           <span class="muted small">支持逗号 / 中文逗号 / Tab / 空格分隔，表头行自动跳过</span>
+        </div>
+        <el-alert
+          v-if="hasImportInput"
+          :type="mergePreview.added ? 'info' : 'warning'"
+          :closable="false"
+          show-icon
+          style="margin-top: 14px"
+          :title="`合并预览：共解析 ${mergePreview.parsed} 人 · 新增 ${mergePreview.added} 人 · 重复 ${mergePreview.duplicates} 人${mergePreview.suspectItems.length ? ` · 疑似重复 ${mergePreview.suspectItems.length} 人（同姓名+单位、手机号不同，仍会导入）` : ''}${mergePreview.errors.length ? ` · ${mergePreview.errors.length} 行有问题` : ''}`"
+        >
+          <div v-if="mergePreview.duplicateItems.length" class="preview-dups">
+            重复将跳过：{{
+              mergePreview.duplicateItems.map((p) => `${p.name}（${p.phone}）`).join('、')
+            }}
+          </div>
+          <ul v-if="mergePreview.errors.length" class="error-list">
+            <li v-for="(err, i) in mergePreview.errors" :key="i">
+              第 {{ err.source }} 份第 {{ err.line }} 行：{{ err.reason }}（{{ err.text }}）
+            </li>
+          </ul>
+        </el-alert>
+        <div class="import-actions">
+          <el-button
+            type="primary"
+            :icon="Upload"
+            :loading="importing"
+            :disabled="!hasImportInput"
+            @click="doImport"
+          >
+            合并导入{{ hasImportInput ? `（新增 ${mergePreview.added} 人）` : '' }}
+          </el-button>
         </div>
         <el-alert
           v-if="importResult"
@@ -143,11 +243,18 @@ async function clearAll() {
           :closable="false"
           show-icon
           style="margin-top: 14px"
-          :title="`新增 ${importResult.added} 人 · 跳过重复 ${importResult.skipped} 人${importResult.errors?.length ? ` · ${importResult.errors.length} 行有问题` : ''}`"
+          :title="`导入报告：新增 ${importResult.added} 人 · 跳过重复 ${importResult.skipped} 人${importResult.errors?.length ? ` · ${importResult.errors.length} 行有问题` : ''}`"
         >
+          <div v-if="importResult.perSource?.length > 1" class="preview-dups">
+            {{
+              importResult.perSource
+                .map((p) => `第 ${p.source} 份：新增 ${p.added}、重复 ${p.skipped}`)
+                .join('；')
+            }}
+          </div>
           <ul v-if="importResult.errors?.length" class="error-list">
-            <li v-for="err in importResult.errors" :key="err.line">
-              第 {{ err.line }} 行：{{ err.reason }}（{{ err.text }}）
+            <li v-for="(err, i) in importResult.errors" :key="i">
+              第 {{ err.source || 1 }} 份第 {{ err.line }} 行：{{ err.reason }}（{{ err.text }}）
             </li>
           </ul>
         </el-alert>
@@ -224,4 +331,15 @@ async function clearAll() {
 }
 .card-head { display: flex; align-items: center; justify-content: space-between; }
 .error-list { margin: 6px 0 0; padding-left: 18px; line-height: 1.7; }
+.import-source { margin-bottom: 12px; }
+.import-source-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #42566b;
+}
+.preview-dups { margin-top: 4px; font-size: 12.5px; line-height: 1.7; }
 </style>
