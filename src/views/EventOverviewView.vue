@@ -169,12 +169,24 @@ async function regenerate() {
   display: grid;
   grid-template-columns: minmax(340px, 5fr) minmax(320px, 7fr);
   gap: 18px;
-  align-items: start;
+  align-items: stretch;
 }
+.overview-grid > .el-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.overview-grid :deep(.el-card__body) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.overview-grid :deep(.qr-card) { margin: auto 0; }
 @media (max-width: 980px) {
   .overview-grid { grid-template-columns: 1fr; }
+  .overview-grid > .el-card { height: auto; }
 }
 .card-head { display: flex; align-items: center; justify-content: space-between; }
-.actions { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; }
+.actions { margin-top: auto; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; }
 .tip { margin-top: 14px; line-height: 1.7; }
 </style>

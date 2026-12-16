@@ -62,15 +62,30 @@
   border-radius: 10px;
   font-weight: 500;
 }
-.admin-shell .el-button--primary {
+.admin-shell .el-button--primary:not(.is-link):not(.is-text) {
   background: linear-gradient(135deg, #3b8cff, #2f7bff);
   border-color: transparent;
+  color: #fff;
   box-shadow: 0 6px 16px -6px rgba(47, 123, 255, 0.55);
 }
-.admin-shell .el-button--primary:hover,
-.admin-shell .el-button--primary:focus {
+.admin-shell .el-button--primary:not(.is-link):not(.is-text):hover,
+.admin-shell .el-button--primary:not(.is-link):not(.is-text):focus {
   background: linear-gradient(135deg, #5599ff, #3b84ff);
   border-color: transparent;
+  color: #fff;
+}
+/* link/text 型按钮不要底色，文字用主题蓝，保证清晰 */
+.admin-shell .el-button--primary.is-link,
+.admin-shell .el-button--primary.is-text {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--admin-blue);
+}
+.admin-shell .el-button--primary.is-link:hover,
+.admin-shell .el-button--primary.is-text:hover {
+  background: none;
+  color: #1f6bf0;
 }
 .admin-shell .el-input__wrapper,
 .admin-shell .el-textarea__inner,
