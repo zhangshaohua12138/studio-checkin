@@ -60,10 +60,11 @@ function onSelect(index) {
         </div>
         <div class="header-right">
           <el-link class="official-link" href="../" :underline="false">
-            <el-icon :size="15"><OfficeBuilding /></el-icon>
+            <el-icon :size="16"><OfficeBuilding /></el-icon>
             <span>返回官网</span>
           </el-link>
-          <el-button text class="logout-btn" :icon="SwitchButton" @click="emit('logout')">
+          <el-button text class="logout-btn" @click="emit('logout')">
+            <el-icon :size="16"><SwitchButton /></el-icon>
             <span class="logout-text">退出登录</span>
           </el-button>
         </div>
@@ -141,16 +142,54 @@ function onSelect(index) {
   gap: 12px;
   min-width: 0;
 }
-.header-right { flex: none; }
-.icon-btn { padding: 6px; color: #fff; }
-.icon-btn:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.header-right { flex: none; gap: 8px; }
+.icon-btn {
+  padding: 6px;
+  color: #fff;
+  border-radius: 8px;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+/* 选择器加重：压过 Element Plus text 按钮自带的灰色 hover 底 */
+.admin-header .icon-btn.el-button:hover,
+.admin-header .icon-btn.el-button:focus-visible { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.admin-header .icon-btn.el-button:active { background: rgba(255, 255, 255, 0.24); color: #fff; }
 .header-title-row { display: flex; align-items: center; gap: 8px; }
 .header-book { color: #dbeafe; }
 .header-title { font-size: 17px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
-.official-link { color: #fff; font-size: 13px; gap: 5px; }
-.official-link:hover { color: #dbeafe; }
-.logout-btn { color: #fff; }
-.logout-btn:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+/* 顶栏右上角统一规范：14px/500、图标 16px、图标文字 gap 6px、项间距 8px（按钮自带 6px 10px 内边距）、hover 浅白半透明底 */
+.official-link,
+.logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: auto;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  transition: background-color 0.18s ease, color 0.18s ease;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+}
+.official-link :deep(.el-link__inner) { display: inline-flex; align-items: center; gap: 6px; }
+.logout-btn :deep(.el-icon) { margin: 0; }
+.logout-btn :deep(.el-icon + span) { margin-left: 0; }
+/* hover：浅白半透明圆角底浮现，文字图标保持纯白（不再降透明度）；
+   选择器加重压过 Element Plus 自带灰色 hover 底 */
+.header-right .official-link.el-link:hover,
+.header-right .official-link.el-link:focus-visible,
+.header-right .logout-btn.el-button:hover,
+.header-right .logout-btn.el-button:focus-visible {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+}
+.header-right .official-link.el-link:active,
+.header-right .logout-btn.el-button:active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.24);
+}
 .admin-body { flex: 1; min-height: 0; }
 .admin-aside {
   background: #fff;
@@ -187,6 +226,7 @@ function onSelect(index) {
   .admin-header { padding: 10px 12px; }
   .admin-main { padding: 16px 14px 40px; }
   .page-title { font-size: 19px; margin-bottom: 14px; }
+  .header-right { gap: 4px; }
   .official-link span, .logout-text { display: none; }
   .header-title { font-size: 15.5px; }
 }

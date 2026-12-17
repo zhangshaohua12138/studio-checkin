@@ -167,12 +167,13 @@ async function regenerate() {
 <style scoped>
 .overview-grid {
   display: grid;
-  grid-template-columns: minmax(340px, 5fr) minmax(320px, 7fr);
+  grid-template-columns: minmax(min(340px, 100%), 5fr) minmax(min(320px, 100%), 7fr);
   gap: 18px;
   align-items: stretch;
 }
 .overview-grid > .el-card {
   height: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }

@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#2f7bff" />
     <meta name="description" content="扫码签到：活动二维码、手机签到、实时签到名单与导出。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="工作室" />
+    <meta property="og:title" content="扫码签到 · 工作室" />
+    <meta property="og:description" content="活动签到：扫码填写姓名和手机号即可签到。" />
+    <meta property="og:url" content="https://studio.jevious.top/checkin/" />
+    <meta property="og:image" content="https://studio.jevious.top/assets/share-home.jpg" />
+    <meta name="format-detection" content="telephone=no" />
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='10' height='10' rx='2' fill='%232f7bff'/%3E%3Crect x='18' y='4' width='10' height='10' rx='2' fill='%237db8ff'/%3E%3Crect x='4' y='18' width='10' height='10' rx='2' fill='%237db8ff'/%3E%3Crect x='18' y='18' width='10' height='10' rx='2' fill='none' stroke='%232f7bff' stroke-width='2.5'/%3E%3C/svg%3E"
@@ -12,7 +19,8 @@
     <title>扫码签到 · 工作室</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app"><div class="app-loading" style="min-height:100dvh;display:grid;place-items:center;font-family:'PingFang SC','Microsoft YaHei',sans-serif;color:#5b7ba3;background:#eef5ff"><div style="text-align:center;padding:24px"><div style="width:40px;height:40px;margin:0 auto 16px;border-radius:50%;border:4px solid #dbeafe;border-top-color:#2f7bff;animation:app-spin .8s linear infinite"></div><p style="margin:0;font-size:16px">正在打开扫码签到…</p><p style="margin:8px 0 0;font-size:13.5px;color:#8fa3ba">网络慢时请稍等，不要重复刷新</p></div><style>@keyframes app-spin{to{transform:rotate(360deg)}}</style></div></div>
+    <noscript><p style="text-align:center;padding:40px 20px;font-size:16px">请在微信中打开本页面，或开启浏览器 JavaScript 后重试。</p></noscript>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

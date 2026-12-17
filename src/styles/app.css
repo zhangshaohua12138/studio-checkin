@@ -19,9 +19,11 @@ body {
   gap: 16px;
   margin-bottom: 18px;
   align-items: stretch;
+  grid-auto-rows: 1fr;
 }
 .stat-card {
   height: 100%;
+  min-width: 0;
   border-radius: 18px;
   padding: 18px 20px;
   background: rgba(255, 255, 255, 0.92);
@@ -63,5 +65,27 @@ body {
   margin-bottom: 14px;
 }
 .toolbar .spacer { flex: 1; }
+.toolbar .el-button { white-space: nowrap; flex: none; }
+/* 表格操作按钮一行不换行；空状态居中留白适中 */
+.admin-shell .el-table .cell .el-button { white-space: nowrap; }
+.admin-shell .el-table__empty-block { min-height: 132px; }
+.admin-shell .el-table__empty-text { color: #7d90a6; }
+.admin-shell .el-empty { padding: 26px 0; }
+.admin-shell .el-empty__description p { color: #7d90a6; }
 .muted { color: #7d90a6; }
 .small { font-size: 12.5px; }
+
+/* 公众号H5通用规则（移动端用户页）：微信内置浏览器防缩放/防横滚/安全区/适老字号 */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+button, a, input, textarea, select, label { touch-action: manipulation; }
+button, a { -webkit-touch-callout: none; }
+img, video, canvas { max-width: 100%; }
+@media (max-width: 768px) {
+  /* 输入框字号>=16px，避免iOS微信聚焦自动放大 */
+  input, textarea, select,
+  .el-input__inner, .el-textarea__inner, .el-select__placeholder { font-size: 16px !important; }
+  .el-input--large .el-input__wrapper { min-height: 50px; }
+  .el-button--large { min-height: 50px; font-size: 16px; }
+  .el-message { max-width: 92vw; font-size: 15px; }
+}

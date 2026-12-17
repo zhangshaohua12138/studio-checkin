@@ -226,7 +226,7 @@ async function clearAll() {
             </li>
           </ul>
         </el-alert>
-        <div class="import-actions">
+        <div class="import-actions import-submit">
           <el-button
             type="primary"
             :icon="Upload"
@@ -279,7 +279,10 @@ async function clearAll() {
           />
           <el-switch v-model="onlyUnchecked" active-text="只看未签到" />
         </div>
-        <el-table v-loading="loading" :data="filtered" max-height="560" empty-text="名单还是空的，在左侧粘贴导入">
+        <el-table v-loading="loading" :data="filtered" class="roster-table">
+          <template #empty>
+            <el-empty description="名单还是空的，在左侧粘贴导入" :image-size="72" />
+          </template>
           <el-table-column type="index" label="#" width="52" />
           <el-table-column prop="name" label="姓名" min-width="100" />
           <el-table-column prop="org" label="单位" min-width="150">
@@ -310,10 +313,16 @@ async function clearAll() {
   display: grid;
   grid-template-columns: minmax(320px, 5fr) minmax(360px, 7fr);
   gap: 18px;
-  align-items: start;
+  align-items: stretch;
 }
+.roster-grid > .el-card { height: 100%; display: flex; flex-direction: column; min-width: 0; }
+.roster-grid :deep(.el-card__body) { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.roster-table { flex: 1; min-height: 0; }
+.import-submit { margin-top: auto; padding-top: 14px; }
 @media (max-width: 1080px) {
-  .roster-grid { grid-template-columns: 1fr; }
+  .roster-grid { grid-template-columns: minmax(0, 1fr); }
+  .roster-grid > .el-card { height: auto; }
+  .roster-table { max-height: 560px; }
 }
 .hint { margin: 0 0 12px; line-height: 1.7; }
 .hint code {

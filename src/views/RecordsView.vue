@@ -132,7 +132,7 @@ function rowClass({ row }) {
           placeholder="搜索姓名 / 单位 / 手机号"
           clearable
           :prefix-icon="Search"
-          style="width: 280px"
+          style="width: min(280px, 100%)"
         />
         <el-switch v-model="autoRefresh" active-text="自动刷新" />
         <span class="spacer"></span>
@@ -142,12 +142,10 @@ function rowClass({ row }) {
         </el-button>
       </div>
 
-      <el-table
-        v-loading="loading"
-        :data="records"
-        :row-class-name="rowClass"
-        empty-text="还没有签到记录，把活动二维码投到大屏或打印出来即可开始"
-      >
+      <el-table v-loading="loading" :data="records" :row-class-name="rowClass">
+        <template #empty>
+          <el-empty description="还没有签到记录，把活动二维码投到大屏或打印出来即可开始" :image-size="72" />
+        </template>
         <el-table-column type="index" label="#" width="56" />
         <el-table-column prop="name" label="姓名" min-width="120" />
         <el-table-column prop="org" label="单位" min-width="180">

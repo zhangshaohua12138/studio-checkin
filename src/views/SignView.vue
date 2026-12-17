@@ -37,6 +37,7 @@ async function load() {
   try {
     const data = await api.publicEvent(props.token)
     event.value = data.event
+    if (data.event?.name) document.title = `${data.event.name} · 扫码签到`
     state.value = data.event.status === 'open' ? 'form' : 'closed'
   } catch (e) {
     errorMsg.value = e.message
@@ -245,8 +246,8 @@ async function submit() {
   font-weight: 800;
   word-break: break-word;
 }
-.event-meta { margin: 8px 0 0; font-size: 14px; color: #dbeafe; }
-.event-desc { margin: 10px 0 0; font-size: 13.5px; line-height: 1.7; color: #eaf2ff; }
+.event-meta { margin: 8px 0 0; font-size: 15.5px; color: #dbeafe; }
+.event-desc { margin: 10px 0 0; font-size: 15px; line-height: 1.7; color: #eaf2ff; }
 .sign-card {
   margin: -40px 16px 0;
   background: #fff;
@@ -266,14 +267,14 @@ async function submit() {
   border-radius: 10px;
   background: #fff7e8;
   color: #9a6a14;
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.6;
 }
 .field { display: block; margin-bottom: 16px; }
 .field span {
   display: block;
   margin-bottom: 8px;
-  font-size: 14px;
+  font-size: 15.5px;
   font-weight: 600;
   color: #33445c;
 }
@@ -298,14 +299,14 @@ async function submit() {
   background: #fff;
 }
 .field input::placeholder { color: #b6c2d2; }
-.field-error { display: block; margin-top: 6px; color: #d93a5e; font-size: 12.5px; }
+.field-error { display: block; margin-top: 6px; color: #d93a5e; font-size: 14px; }
 .form-error {
   margin: 0 0 14px;
   padding: 11px 13px;
   border-radius: 10px;
   background: #fff0f3;
   color: #c2274b;
-  font-size: 13.5px;
+  font-size: 15px;
   line-height: 1.65;
 }
 .submit-btn {
@@ -324,11 +325,11 @@ async function submit() {
 }
 .submit-btn:active { transform: translateY(1px); }
 .submit-btn:disabled { opacity: 0.65; }
-.privacy { margin: 14px 0 0; text-align: center; font-size: 12px; color: #a9b8ca; }
+.privacy { margin: 14px 0 0; text-align: center; font-size: 13.5px; color: #7d90a6; }
 .state-block { text-align: center; padding: 14px 4px 8px; }
 .state-block h2 { margin: 16px 0 8px; font-size: 22px; color: #1d2b3a; }
-.state-text { margin: 0; font-size: 14.5px; line-height: 1.75; color: #42566b; }
-.state-sub { margin: 8px 0 0; font-size: 13px; color: #7d90a6; }
+.state-text { margin: 0; font-size: 16px; line-height: 1.75; color: #42566b; }
+.state-sub { margin: 8px 0 0; font-size: 14.5px; color: #5b7ba3; }
 .state-block .submit-btn { margin-top: 20px; }
 .state-icon {
   width: 72px;

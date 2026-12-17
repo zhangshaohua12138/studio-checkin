@@ -116,7 +116,12 @@ async function remove(ev) {
         </div>
       </template>
 
-      <el-table v-loading="loading" :data="filtered" empty-text="还没有活动，点「新建活动」创建第一场">
+      <el-table v-loading="loading" :data="filtered">
+        <template #empty>
+          <el-empty description="还没有活动，创建第一场开始签到" :image-size="72">
+            <el-button type="primary" :icon="Plus" @click="create">新建活动</el-button>
+          </el-empty>
+        </template>
         <el-table-column label="活动" min-width="220">
           <template #default="{ row }">
             <button type="button" class="event-name" @click="emit('open-event', row)">{{ row.name }}</button>
@@ -147,7 +152,7 @@ async function remove(ev) {
             <span v-if="row.stats.rate !== null" class="muted small">（{{ row.stats.rate }}%）</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="300" fixed="right">
+        <el-table-column label="操作" width="336" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="emit('open-event', row)">概览 / 二维码</el-button>
             <el-button link type="primary" @click="edit(row)">编辑</el-button>
@@ -172,7 +177,12 @@ async function remove(ev) {
   align-items: center;
   justify-content: space-between;
 }
-.head-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.head-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.head-actions .el-button { white-space: nowrap; flex: none; }
+@media (max-width: 640px) {
+  .head-actions { width: 100%; }
+  .head-actions .el-input { flex: 1 1 180px; width: auto !important; }
+}
 .event-name {
   border: 0;
   background: none;
